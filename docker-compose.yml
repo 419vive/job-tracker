@@ -1,0 +1,37 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8080:80"
+    volumes:
+      - .:/var/www/html
+    environment:
+      DB_HOST: db
+      DB_NAME: job_tracker
+      DB_USER: job_tracker
+      DB_PASS: job_tracker
+      DB_PORT: 3306
+    depends_on:
+      - db
+    command: >
+      bash -lc "if [ ! -f config/database.php ]; then
+      cp config/database.example.php config/database.php;
+      fi;
+      apache2-foreground"
+
+  db:
+    image: mysql:8.0
+    ports:
+      - "3307:3306"
+    environment:
+      MYSQL_DATABASE: job_tracker
+      MYSQL_USER: job_tracker
+      MYSQL_PASSWORD: job_tracker
+      MYSQL_ROOT_PASSWORD: root
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./sql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./sql/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+
+volumes:
+  db_data:

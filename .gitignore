@@ -1,0 +1,21 @@
+# Config (含密碼)
+config/database.php
+
+# 系統檔
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# IDE
+.vscode/
+.idea/
+
+# Dependencies
+vendor/
+node_modules/
+
+# Python
+__pycache__/
+*.pyc
