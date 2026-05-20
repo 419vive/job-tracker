@@ -9,7 +9,7 @@ function renderHeader(string $title = 'Job Tracker'): void
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><?= htmlspecialchars($title) ?> | Job Tracker</title>
+    <title><?= e($title) ?> | Job Tracker</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
     <style>
@@ -18,6 +18,7 @@ function renderHeader(string $title = 'Job Tracker'): void
         .status-card { border-radius: 8px; }
         .table td, .table th { vertical-align: middle; }
         .notes-cell { max-width: 320px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .demo-chip { background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.35); border-radius: 999px; }
     </style>
 </head>
 <body class="bg-light">
@@ -26,7 +27,7 @@ function renderHeader(string $title = 'Job Tracker'): void
         <a class="navbar-brand" href="index.php"><i class="bi bi-briefcase-fill"></i> Job Tracker</a>
         <div class="ms-auto d-flex align-items-center gap-2">
         <?php if ($loggedIn): ?>
-            <span class="text-white small">Hi, <?= htmlspecialchars($user) ?></span>
+            <span class="text-white small">Hi, <?= e($user) ?></span>
             <a href="logout.php" class="btn btn-outline-light btn-sm">登出</a>
         <?php else: ?>
             <a href="login.php" class="btn btn-outline-light btn-sm">登入</a>

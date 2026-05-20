@@ -1,11 +1,12 @@
 <?php
-require_once '../config/database.php';
+require_once '../includes/database.php';
 require_once '../includes/auth.php';
 require_once '../includes/layout.php';
 
 $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    requireValidCsrf($_POST['_csrf'] ?? null);
     $username = trim($_POST['username'] ?? '');
     $email = trim($_POST['email'] ?? '');
     $password = $_POST['password'] ?? '';
@@ -19,8 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $hash = password_hash($password, PASSWORD_DEFAULT);
             $stmt = $pdo->prepare('INSERT INTO users (username, email, password_hash) VALUES (?, ?, ?)');
             $stmt->execute([$username, $email, $hash]);
-            $_SESSION['user_id'] = (int) $pdo->lastInsertId();
-            $_SESSION['username'] = $username;
+            loginUser(['id' => $pdo->lastInsertId(), 'username' => $username]);
             header('Location: index.php');
             exit;
         } catch (PDOException $e) {
@@ -36,15 +36,16 @@ renderHeader('註冊');
         <div class="card shadow-sm">
             <div class="card-body">
                 <h3 class="mb-4">建立帳號</h3>
-                <?php if ($error): ?><div class="alert alert-danger"><?= htmlspecialchars($error) ?></div><?php endif; ?>
+                <?php if ($error): ?><div class="alert alert-danger"><?= e($error) ?></div><?php endif; ?>
                 <form method="POST">
+                    <?= csrfField() ?>
                     <div class="mb-3">
                         <label class="form-label">使用者名稱</label>
-                        <input type="text" name="username" class="form-control" required>
+                        <input type="text" name="username" class="form-control" maxlength="50" value="<?= e($_POST['username'] ?? '') ?>" required>
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Email</label>
-                        <input type="email" name="email" class="form-control" required>
+                        <input type="email" name="email" class="form-control" maxlength="100" value="<?= e($_POST['email'] ?? '') ?>" required>
                     </div>
                     <div class="mb-3">
                         <label class="form-label">密碼</label>

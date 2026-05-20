@@ -1,24 +1,20 @@
 <?php
-require_once '../config/database.php';
+require_once '../includes/database.php';
 require_once '../includes/auth.php';
+require_once '../includes/applications.php';
 require_once '../includes/layout.php';
 requireLogin();
 
-$statuses = ['Applied', 'Interview', 'Offer', 'Rejected'];
-$error = '';
+$statuses = applicationStatuses();
+$errors = [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $status = in_array($_POST['status'] ?? 'Applied', $statuses, true) ? $_POST['status'] : 'Applied';
-    $company = trim($_POST['company'] ?? '');
-    $position = trim($_POST['position'] ?? '');
-    $appliedDate = $_POST['applied_date'] ?? date('Y-m-d');
-    $notes = trim($_POST['notes'] ?? '');
+    requireValidCsrf($_POST['_csrf'] ?? null);
+    [$data, $errors] = validateApplicationInput($_POST);
 
-    if ($company === '' || $position === '') {
-        $error = '公司與職位必填';
-    } else {
+    if (!$errors) {
         $stmt = $pdo->prepare('INSERT INTO applications (user_id, company, position, applied_date, status, notes) VALUES (?, ?, ?, ?, ?, ?)');
-        $stmt->execute([currentUserId(), $company, $position, $appliedDate, $status, $notes]);
+        $stmt->execute([currentUserId(), $data['company'], $data['position'], $data['applied_date'], $data['status'], $data['notes']]);
         header('Location: index.php');
         exit;
     }
@@ -31,19 +27,20 @@ renderHeader('新增申請');
         <div class="card shadow-sm">
             <div class="card-body">
                 <h3 class="mb-4">新增申請</h3>
-                <?php if ($error): ?><div class="alert alert-danger"><?= htmlspecialchars($error) ?></div><?php endif; ?>
+                <?php if ($errors): ?><div class="alert alert-danger"><?= e(implode(' / ', $errors)) ?></div><?php endif; ?>
                 <form method="POST">
+                    <?= csrfField() ?>
                     <div class="mb-3">
                         <label class="form-label">公司</label>
-                        <input type="text" name="company" class="form-control" required>
+                        <input type="text" name="company" class="form-control" maxlength="100" value="<?= e($_POST['company'] ?? '') ?>" required>
                     </div>
                     <div class="mb-3">
                         <label class="form-label">職位</label>
-                        <input type="text" name="position" class="form-control" required>
+                        <input type="text" name="position" class="form-control" maxlength="100" value="<?= e($_POST['position'] ?? '') ?>" required>
                     </div>
                     <div class="mb-3">
                         <label class="form-label">申請日期</label>
-                        <input type="date" name="applied_date" class="form-control" value="<?= date('Y-m-d') ?>" required>
+                        <input type="date" name="applied_date" class="form-control" value="<?= e($_POST['applied_date'] ?? date('Y-m-d')) ?>" required>
                     </div>
                     <div class="mb-3">
                         <label class="form-label">狀態</label>
@@ -55,7 +52,7 @@ renderHeader('新增申請');
                     </div>
                     <div class="mb-3">
                         <label class="form-label">備註</label>
-                        <textarea name="notes" class="form-control" rows="3"></textarea>
+                        <textarea name="notes" class="form-control" rows="3" maxlength="2000"><?= e($_POST['notes'] ?? '') ?></textarea>
                     </div>
                     <button class="btn btn-primary">儲存</button>
                     <a href="index.php" class="btn btn-secondary">取消</a>

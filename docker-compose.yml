@@ -7,6 +7,7 @@ services:
       - .:/var/www/html
     environment:
       DB_HOST: db
+      DB_DRIVER: mysql
       DB_NAME: job_tracker
       DB_USER: job_tracker
       DB_PASS: job_tracker

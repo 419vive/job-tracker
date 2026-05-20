@@ -1,11 +1,11 @@
 <?php
 header('Content-Type: application/json; charset=utf-8');
-header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Headers: Content-Type');
+header('Access-Control-Allow-Headers: Content-Type, X-CSRF-Token');
 header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
 
-require_once '../../config/database.php';
+require_once '../../includes/database.php';
 require_once '../../includes/auth.php';
+require_once '../../includes/applications.php';
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(204);
@@ -20,7 +20,10 @@ if (!currentUserId()) {
 
 $uid = currentUserId();
 $method = $_SERVER['REQUEST_METHOD'];
-$statuses = ['Applied', 'Interview', 'Offer', 'Rejected'];
+
+if (in_array($method, ['POST', 'PUT', 'DELETE'], true)) {
+    requireValidCsrf($_SERVER['HTTP_X_CSRF_TOKEN'] ?? null);
+}
 
 function jsonInput(): array
 {
@@ -29,9 +32,11 @@ function jsonInput(): array
     return is_array($data) ? $data : [];
 }
 
-function cleanStatus(array $data, array $statuses): string
+function jsonError(string $message, int $status): void
 {
-    return in_array($data['status'] ?? 'Applied', $statuses, true) ? $data['status'] : 'Applied';
+    http_response_code($status);
+    echo json_encode(['error' => $message], JSON_UNESCAPED_UNICODE);
+    exit;
 }
 
 switch ($method) {
@@ -43,14 +48,18 @@ switch ($method) {
 
     case 'POST':
         $data = jsonInput();
+        [$data, $errors] = validateApplicationInput($data);
+        if ($errors) {
+            jsonError(implode(' / ', $errors), 422);
+        }
         $stmt = $pdo->prepare('INSERT INTO applications (user_id, company, position, applied_date, status, notes) VALUES (?, ?, ?, ?, ?, ?)');
         $stmt->execute([
             $uid,
-            trim($data['company'] ?? ''),
-            trim($data['position'] ?? ''),
-            $data['applied_date'] ?? date('Y-m-d'),
-            cleanStatus($data, $statuses),
-            trim($data['notes'] ?? ''),
+            $data['company'],
+            $data['position'],
+            $data['applied_date'],
+            $data['status'],
+            $data['notes'],
         ]);
         http_response_code(201);
         echo json_encode(['id' => $pdo->lastInsertId(), 'message' => 'Created'], JSON_UNESCAPED_UNICODE);
@@ -59,13 +68,17 @@ switch ($method) {
     case 'PUT':
         $data = jsonInput();
         $id = $_GET['id'] ?? $data['id'] ?? null;
+        [$data, $errors] = validateApplicationInput($data);
+        if ($errors) {
+            jsonError(implode(' / ', $errors), 422);
+        }
         $stmt = $pdo->prepare('UPDATE applications SET company = ?, position = ?, applied_date = ?, status = ?, notes = ? WHERE id = ? AND user_id = ?');
         $stmt->execute([
-            trim($data['company'] ?? ''),
-            trim($data['position'] ?? ''),
-            $data['applied_date'] ?? date('Y-m-d'),
-            cleanStatus($data, $statuses),
-            trim($data['notes'] ?? ''),
+            $data['company'],
+            $data['position'],
+            $data['applied_date'],
+            $data['status'],
+            $data['notes'],
             $id,
             $uid,
         ]);

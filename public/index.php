@@ -1,5 +1,5 @@
 <?php
-require_once '../config/database.php';
+require_once '../includes/database.php';
 require_once '../includes/auth.php';
 require_once '../includes/layout.php';
 requireLogin();
@@ -60,14 +60,18 @@ renderHeader('Dashboard');
                 <tr><td colspan="6" class="text-center text-muted py-4">還沒有任何申請, 點右上角新增吧!</td></tr>
             <?php else: foreach ($apps as $a): ?>
                 <tr>
-                    <td><strong><?= htmlspecialchars($a['company']) ?></strong></td>
-                    <td><?= htmlspecialchars($a['position']) ?></td>
-                    <td><?= htmlspecialchars($a['applied_date']) ?></td>
+                    <td><strong><?= e($a['company']) ?></strong></td>
+                    <td><?= e($a['position']) ?></td>
+                    <td><?= e($a['applied_date']) ?></td>
                     <td><span class="badge bg-<?= $statusColors[$a['status']] ?>"><?= htmlspecialchars($a['status']) ?></span></td>
-                    <td class="text-muted small notes-cell" title="<?= htmlspecialchars($a['notes'] ?? '') ?>"><?= htmlspecialchars($a['notes'] ?? '') ?></td>
+                    <td class="text-muted small notes-cell" title="<?= e($a['notes'] ?? '') ?>"><?= e($a['notes'] ?? '') ?></td>
                     <td class="text-end">
                         <a href="edit.php?id=<?= (int) $a['id'] ?>" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i> 編輯</a>
-                        <a href="delete.php?id=<?= (int) $a['id'] ?>" class="btn btn-sm btn-outline-danger" onclick="return confirm('確定刪除?')"><i class="bi bi-trash"></i> 刪除</a>
+                        <form method="POST" action="delete.php" class="d-inline" onsubmit="return confirm('確定刪除?')">
+                            <?= csrfField() ?>
+                            <input type="hidden" name="id" value="<?= (int) $a['id'] ?>">
+                            <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> 刪除</button>
+                        </form>
                     </td>
                 </tr>
             <?php endforeach; endif; ?>

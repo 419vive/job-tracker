@@ -18,13 +18,36 @@ GitHub: [419vive/job-tracker](https://github.com/419vive/job-tracker)
 - REST API 端點: 可整合 Python / 前端
 - GitHub Actions 自動 PHP 語法檢查
 - Docker Compose: 不裝 MAMP 也能跑
+- SQLite demo fallback: clone 後也能快速跑 PHP demo
 - 匯入腳本: 可從 `jerry_job_hunt/data/applications.json` 產生匯入 SQL
 
-## 快速開始: MAMP / XAMPP
+## 面試 Demo 登入
+
+- 後台入口: `/login.php`
+- Demo 帳號: `demo`
+- Demo 密碼: `demo1234`
+
+## 快速開始: Zero Config PHP Demo
+
+如果本機有 PHP:
+
+```bash
+php -S 127.0.0.1:8080 -t public
+```
+
+打開:
+
+```text
+http://127.0.0.1:8080/login.php
+```
+
+預設會使用 `data/job_tracker.sqlite` 當 demo database。
+
+## 快速開始: MAMP / XAMPP MySQL
 
 ```bash
 cp config/database.example.php config/database.php
-# 編輯 config/database.php 填入你的 DB 帳密
+# 編輯 config/database.php，把 driver 改成 mysql 並填入你的 DB 帳密
 
 mysql -u root -p < sql/schema.sql
 mysql -u root -p < sql/seed.sql

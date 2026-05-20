@@ -1,11 +1,12 @@
 <?php
-require_once '../config/database.php';
+require_once '../includes/database.php';
 require_once '../includes/auth.php';
 require_once '../includes/layout.php';
 
 $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    requireValidCsrf($_POST['_csrf'] ?? null);
     $login = trim($_POST['username'] ?? '');
     $password = $_POST['password'] ?? '';
 
@@ -14,8 +15,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if ($user && password_verify($password, $user['password_hash'])) {
-        $_SESSION['user_id'] = (int) $user['id'];
-        $_SESSION['username'] = $user['username'];
+        loginUser($user);
         header('Location: index.php');
         exit;
     }
@@ -30,8 +30,10 @@ renderHeader('登入');
         <div class="card shadow-sm">
             <div class="card-body">
                 <h3 class="mb-4">登入</h3>
-                <?php if ($error): ?><div class="alert alert-danger"><?= htmlspecialchars($error) ?></div><?php endif; ?>
+                <div class="alert alert-info small">Demo 帳號: <strong>demo</strong> / <strong>demo1234</strong></div>
+                <?php if ($error): ?><div class="alert alert-danger"><?= e($error) ?></div><?php endif; ?>
                 <form method="POST">
+                    <?= csrfField() ?>
                     <div class="mb-3">
                         <label class="form-label">使用者名稱 / Email</label>
                         <input type="text" name="username" class="form-control" required>
